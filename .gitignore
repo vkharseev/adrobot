@@ -1,0 +1,27 @@
+.idea
+.claude
+.venv
+/.env
+CLAUDE.md
+docs/references
+docs/keitaro-api.yaml
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+backend/.venv/
+
+# Node
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+
+# Local environment files
+backend/.env
+frontend/.env

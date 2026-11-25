@@ -1,0 +1,74 @@
+name: adrobot
+
+services:
+  postgres:
+    container_name: adrobot-postgres
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-adrobot}
+      POSTGRES_USER: ${POSTGRES_USER:-adrobot}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-adrobot}
+    ports:
+      - "${POSTGRES_PORT:-5433}:5432"
+    volumes:
+      # PostgreSQL 18 хранит данные в /var/lib/postgresql/<major>/docker,
+      # поэтому монтируется родительский каталог.
+      - postgres_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-adrobot} -d ${POSTGRES_DB:-adrobot}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 5s
+
+  backend:
+    container_name: adrobot-backend
+    build:
+      context: ./backend
+    environment:
+      APP_ENV: ${APP_ENV:-development}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      CAMPAIGN_AUTO_PUBLISH: ${CAMPAIGN_AUTO_PUBLISH:-false}
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-adrobot}:${POSTGRES_PASSWORD:-adrobot}@postgres:5432/${POSTGRES_DB:-adrobot}
+      TEST_DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-adrobot}:${POSTGRES_PASSWORD:-adrobot}@postgres:5432/${POSTGRES_TEST_DB:-adrobot_test}
+      KEITARO_CLIENT: ${KEITARO_CLIENT:-keitaro_client}
+      KEITARO_BASE_URL: ${KEITARO_BASE_URL:-}
+      KEITARO_API_KEY: ${KEITARO_API_KEY:-}
+      KEITARO_TIMEOUT: ${KEITARO_TIMEOUT:-30}
+      KEITARO_LOCAL_DEMO_FETCH: ${KEITARO_LOCAL_DEMO_FETCH:-false}
+    ports:
+      - "${BACKEND_PORT:-8001}:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  frontend:
+    container_name: adrobot-frontend
+    build:
+      context: ./frontend
+    ports:
+      - "${FRONTEND_PORT:-3000}:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+
+volumes:
+  postgres_data:
