@@ -147,7 +147,7 @@ adrobot/
 - Команды выполняются **из корня проекта** — там, где лежит `Makefile`:
 
   ```bash
-  cd /home/vladimir/projects/freelance/adrobot
+  cd ./adrobot
   ```
 
 ### Как вызывать
